@@ -4,13 +4,13 @@ description: Find, read and assess records in an InvenioRDM repository with the 
 license: Apache-2.0
 metadata:
   author: "Martin Klein"
-  version: "0.2"
+  version: "0.3"
   based_on: "zenodo-guide by cyanheads (Apache-2.0)"
 ---
 
 ## Scope
 
-The tools read an InvenioRDM instance as the signed-in user: published records, your own drafts, files, exports, vocabularies, communities, requests and usage. When the install enables writes, draft tools (`invenio_create_draft`, `invenio_update_draft`, `invenio_upload_file`, …) also create and fill **Internal drafts**; see the `deposit-dataset` and `make-ai-ready` skills. No tool publishes, shares, releases, changes access, deletes a published record, changes a community or accepts a request. Point people to the web UI for those.
+The tools read an InvenioRDM instance as the signed-in user: published records, your own drafts, files, exports, vocabularies, communities, requests and usage. When the install enables writes, draft tools (`invenio_create_draft`, `invenio_update_draft`, `invenio_upload_file`, …) create and fill **Internal drafts**, `invenio_publish` publishes them **as Internal only**, `invenio_submit_to_community` submits to communities the user may submit to, and `invenio_act_on_request` handles community submissions and inclusions. See the `deposit-dataset`, `make-ai-ready`, `curate-community` and `portfolio-report` skills. No tool makes anything public, shares, grants access, deletes a published record, administers a community, or touches public-release requests. Point people to the web UI for those.
 
 ## Visibility levels come first
 

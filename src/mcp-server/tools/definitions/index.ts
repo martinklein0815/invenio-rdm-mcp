@@ -20,6 +20,7 @@ import { getStats } from './get-stats.tool.js';
 import { listFiles } from './list-files.tool.js';
 import { listVersions } from './list-versions.tool.js';
 import { lookupVocabulary } from './lookup-vocabulary.tool.js';
+import { actOnRequest, publishRecord, setVisibility, submitToCommunity } from './publish.tool.js';
 import { readFile } from './read-file.tool.js';
 import { getRequest, listRequests } from './requests.tool.js';
 import { searchRecords } from './search-records.tool.js';
@@ -49,4 +50,8 @@ export const writeToolDefinitions = [
   uploadFile,
   deleteDraftFile,
   discardDraft,
+  setVisibility,
+  publishRecord,
+  submitToCommunity,
+  actOnRequest,
 ];

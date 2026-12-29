@@ -278,6 +278,127 @@ export class DraftWriter {
     }
   }
 
+  /**
+   * The internal level a draft will be published at: its own internal level, or
+   * `internal` when it carries none (Internal is the only publishing mode here).
+   */
+  publishLevel(draft: RawRecord): InternalLevel {
+    const level = this.service.level(draft);
+    return level === 'internal_files_restricted' ? level : 'internal';
+  }
+
+  /** Sets an internal level on a draft (never public, never restricted). */
+  async setLevel(recid: string, level: InternalLevel, ctx: Context): Promise<RawRecord> {
+    const draft = await this.getWritableDraft(recid, ctx);
+    const updated = await this.#forceInternal(draft, level, ctx);
+    this.assertInternal(updated, 'set visibility');
+    return updated;
+  }
+
+  /**
+   * Publishes a draft as Internal: forces the internal level first, publishes, then
+   * reads the record back and fails loudly if it is not at an internal level.
+   */
+  async publishInternal(
+    recid: string,
+    ctx: Context,
+  ): Promise<{ record: RawRecord; level: InternalLevel }> {
+    const draft = await this.getWritableDraft(recid, ctx);
+    const level = this.publishLevel(draft);
+    const forced = await this.#forceInternal(draft, level, ctx);
+    this.assertInternal(forced, 'publish');
+    const res = await this.service.http.request(
+      {
+        operation: 'publish',
+        path: `/api/records/${seg(recid)}/draft/actions/publish`,
+        method: 'POST',
+      },
+      ctx,
+    );
+    await discardBody(res);
+    const after = await this.service.getRecord(recid, ctx);
+    if (after.status === 'miss') {
+      throw forbidden(
+        `publish: record ${recid} could not be read back after publishing (${after.miss}). Check it in the web UI now.`,
+        { reason: 'visibility_check_failed', level: 'unknown' },
+      );
+    }
+    this.assertInternal(after.raw, 'publish');
+    return { record: after.raw, level };
+  }
+
+  /** Community by slug or id: its uuid, slug, title and visibility. */
+  async community(ref: string, ctx: Context): Promise<RawRecord> {
+    const res = await this.service.http.request(
+      { operation: 'get community', path: `/api/communities/${seg(ref)}`, okStatuses: [404, 410] },
+      ctx,
+    );
+    if (res.status !== 200) {
+      await discardBody(res);
+      throw notFound(
+        `No community "${ref}" visible to the signed-in user. Find it with invenio_lookup_vocabulary (communities, mine: true).`,
+        { reason: 'community_not_found' },
+      );
+    }
+    return readJson<RawRecord>(res);
+  }
+
+  /**
+   * Submits a never-published draft to a community for review. The community's curators
+   * decide; InvenioRDM refuses communities the user may not submit to.
+   */
+  async submitForReview(
+    recid: string,
+    communityId: string,
+    commentHtml: string | undefined,
+    ctx: Context,
+  ): Promise<RawRecord> {
+    const review = await this.service.http.request(
+      {
+        operation: 'set review',
+        path: `/api/records/${seg(recid)}/draft/review`,
+        method: 'PUT',
+        body: { receiver: { community: communityId }, type: 'community-submission' },
+      },
+      ctx,
+    );
+    const request = await readJson<RawRecord>(review);
+    const submit = await this.service.http.request(
+      {
+        operation: 'submit review',
+        path: `/api/records/${seg(recid)}/draft/actions/submit-review`,
+        method: 'POST',
+        body: commentHtml ? { payload: { content: commentHtml, format: 'html' } } : {},
+      },
+      ctx,
+    );
+    const submitted = await readJson<RawRecord>(submit).catch(() => request);
+    return submitted?.id ? submitted : request;
+  }
+
+  /** Asks a community to include a published record (an inclusion request). */
+  async requestInclusion(recid: string, communityId: string, ctx: Context): Promise<RawRecord> {
+    const res = await this.service.http.request(
+      {
+        operation: 'request inclusion',
+        path: `/api/records/${seg(recid)}/communities`,
+        method: 'POST',
+        body: { communities: [{ id: communityId }] },
+      },
+      ctx,
+    );
+    const body = await readJson<RawRecord>(res);
+    const errors: RawRecord[] = Array.isArray(body?.errors) ? body.errors : [];
+    if (errors.length) {
+      const message = errors.map((e) => String(e?.message ?? e?.community ?? 'refused')).join('; ');
+      throw forbidden(`The community did not accept the inclusion request: ${message}`, {
+        reason: 'permission_denied',
+      });
+    }
+    const processed: RawRecord[] = Array.isArray(body?.processed) ? body.processed : [];
+    return processed[0] ?? body;
+  }
+
   async reserveDoi(recid: string, ctx: Context): Promise<RawRecord> {
     await this.getWritableDraft(recid, ctx);
     const res = await this.service.http.request(

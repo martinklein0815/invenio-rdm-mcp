@@ -4,7 +4,7 @@ An [MCP](https://modelcontextprotocol.io) server for an [InvenioRDM](https://inv
 
 Built on [cyanheads/zenodo-mcp-server](https://github.com/cyanheads/zenodo-mcp-server) (Apache-2.0) and its [`@cyanheads/mcp-ts-core`](https://www.npmjs.com/package/@cyanheads/mcp-ts-core) framework. See [NOTICE](NOTICE).
 
-> **Status: phase 2.** Read tools, plus optional draft and file tools (off unless `INVENIO_ENABLE_WRITES=true`). Every draft made here is Internal. No tool can publish, share, release, change access or delete a published record.
+> **Status: phase 3.** Read tools, plus optional write tools (off unless `INVENIO_ENABLE_WRITES=true`): drafts, files, **Internal-only** publishing, community submission and request actions. No tool can make anything public, share, grant access, delete a published record, administer a community, or act on a public-release request.
 
 ## Visibility levels
 
@@ -39,7 +39,7 @@ The server never makes anything public and offers no way around the instance's r
 | `invenio_get_stats` | Views and downloads |
 | `invenio_list_requests`, `invenio_get_request` | Your community submission and inclusion requests, with comments |
 
-### Draft and file tools (only with `INVENIO_ENABLE_WRITES=true`)
+### Write tools (only with `INVENIO_ENABLE_WRITES=true`)
 
 | Tool | What it does |
 |:--|:--|
@@ -51,6 +51,10 @@ The server never makes anything public and offers no way around the instance's r
 | `invenio_upload_file` | Upload a local file (inside `INVENIO_UPLOAD_DIRS`), a public https URL, or inline text |
 | `invenio_delete_draft_file` | Remove a file from a draft |
 | `invenio_discard_draft` | Discard a draft, in two steps: preview + confirm token |
+| `invenio_set_visibility` | Switch a draft between `internal` and `internal_files_restricted` (nothing else) |
+| `invenio_publish` | Publish a draft **as Internal**, in two steps; the record is read back and checked |
+| `invenio_submit_to_community` | Submit a draft for community review, or request inclusion of a published record |
+| `invenio_act_on_request` | Accept (two steps), decline, cancel or comment on community submissions and inclusions |
 
 Rules the server enforces on top of InvenioRDM's own permission checks:
 
@@ -58,11 +62,13 @@ Rules the server enforces on top of InvenioRDM's own permission checks:
 - `access`, `pids`, `files` and the visibility custom field cannot be set through `metadata` or `custom_fields`.
 - Public records, and drafts of them, are read-only: every draft tool refuses them.
 - Local uploads only from folders in `INVENIO_UPLOAD_DIRS`, never hidden files; URL uploads only over https from public hosts (each redirect re-checked, no credentials sent).
-- Publishing is not in this phase: drafts are published by the user in the web UI.
+- `invenio_publish` sets the draft to its internal level (a restricted draft becomes `internal`), publishes, reads the record back, and reports a failure if it is not Internal. There is no public-release tool.
+- `invenio_act_on_request` never acts on public-release requests, handles only community submissions and inclusions (invitations and membership stay in the web UI), and refuses to accept when the record is public or cannot be read.
+- Confirm tokens (publish, accept, discard) are bound to the item and its revision and expire after 10 minutes.
 
 ### Skills and resources
 
-`invenio-guide` explains the tools and visibility levels, `deposit-dataset` walks through a deposit, and `make-ai-ready` fills the 19 AI-Readiness fields. The `invenio://instance/deposit-guide` resource lists required fields, resource types and the `rai:*` fields.
+`invenio-guide` explains the tools and visibility levels, `deposit-dataset` walks through a deposit, `make-ai-ready` fills the 19 AI-Readiness fields, `curate-community` triages a community inbox, and `portfolio-report` reports a person's, funder's or community's records. The `invenio://instance/deposit-guide` resource lists required fields, resource types and the `rai:*` fields. With writes on, the prompts `/deposit`, `/ai-ready` and `/review-inbox` start those workflows.
 
 ## Setup (Claude Desktop, stdio)
 
@@ -124,8 +130,8 @@ Tests use a fake InvenioRDM (`tests/helpers/fake-invenio.ts`); they never call a
 ## Roadmap
 
 1. Read-only core
-2. **Drafts and files** (this version): create and edit drafts, upload files (internal only)
-3. Publish internally, submit to communities you are allowed to publish in
+2. Drafts and files: create and edit drafts, upload files (internal only)
+3. **Publish and collaborate** (this version): publish internally, submit to communities you may submit to, act on community requests
 4. After the write tools are stable: run on the Droplet as its own container behind nginx/HTTPS (e.g. notify-inbox.info/mcp), each person signing in with their own InvenioRDM account (OAuth or their own token), never a shared service token
 
 ## License
