@@ -7,7 +7,7 @@
 
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { checkConfirmToken, issueConfirmToken } from '@/services/invenio/confirm.js';
+import { checkConfirmToken, issueConfirmToken, principalOf } from '@/services/invenio/confirm.js';
 import { validationIssues } from '@/services/invenio/drafts.js';
 import { textToHtml } from '@/services/invenio/metadata-builder.js';
 import { label, type RawRecord, summarize } from '@/services/invenio/normalize.js';
@@ -115,10 +115,21 @@ export const publishRecord = tool('invenio_publish', {
     };
     if (issues.length) return { status: 'blocked' as const, ...base };
     if (!input.confirm_token) {
-      const { token, expiresAt } = issueConfirmToken('publish', recid, draft.revision_id);
+      const { token, expiresAt } = issueConfirmToken(
+        'publish',
+        recid,
+        draft.revision_id,
+        principalOf(ctx),
+      );
       return { status: 'preview' as const, ...base, confirm_token: token, expires_at: expiresAt };
     }
-    const check = checkConfirmToken(input.confirm_token, 'publish', recid, draft.revision_id);
+    const check = checkConfirmToken(
+      input.confirm_token,
+      'publish',
+      recid,
+      draft.revision_id,
+      principalOf(ctx),
+    );
     if (check !== 'ok') {
       throw ctx.fail(
         'confirm_invalid',
@@ -412,7 +423,12 @@ export const actOnRequest = tool('invenio_act_on_request', {
         );
       }
       if (!input.confirm_token) {
-        const { token, expiresAt } = issueConfirmToken('accept', input.id, request.revision_id);
+        const { token, expiresAt } = issueConfirmToken(
+          'accept',
+          input.id,
+          request.revision_id,
+          principalOf(ctx),
+        );
         return {
           status: 'preview' as const,
           ...base,
@@ -422,7 +438,13 @@ export const actOnRequest = tool('invenio_act_on_request', {
           expires_at: expiresAt,
         };
       }
-      const check = checkConfirmToken(input.confirm_token, 'accept', input.id, request.revision_id);
+      const check = checkConfirmToken(
+        input.confirm_token,
+        'accept',
+        input.id,
+        request.revision_id,
+        principalOf(ctx),
+      );
       if (check !== 'ok') {
         throw ctx.fail(
           'confirm_invalid',

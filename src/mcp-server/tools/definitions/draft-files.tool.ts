@@ -36,10 +36,10 @@ const SOURCE_ERRORS = [
   {
     reason: 'local_uploads_disabled',
     code: JsonRpcErrorCode.Forbidden,
-    when: 'path was given but INVENIO_UPLOAD_DIRS is not set',
+    when: 'path was given but INVENIO_UPLOAD_DIRS is not set, or the server is hosted (it never reads its own disk)',
     thrownBy: 'service',
     recovery:
-      'Tell the user local uploads need INVENIO_UPLOAD_DIRS in the server config, or upload from an https URL or inline text.',
+      "Upload from a public https URL or as inline text instead; local paths work only when the server runs on the user's own computer with INVENIO_UPLOAD_DIRS set.",
   },
   {
     reason: 'path_not_allowed',
@@ -153,7 +153,9 @@ export const uploadFile = tool('invenio_upload_file', {
     let source: UploadSource;
     if (input.text !== undefined) source = textSource(input.text, input.key);
     else if (input.path !== undefined) {
-      source = await localSource(input.path, config.uploadDirs, config.maxUploadBytes);
+      // Hosted mode reads no files from the server's own disk, whatever INVENIO_UPLOAD_DIRS says.
+      const dirs = config.tokenSource === 'request' ? [] : config.uploadDirs;
+      source = await localSource(input.path, dirs, config.maxUploadBytes);
     } else {
       source = await urlSource(input.url ?? '', config.maxUploadBytes, config.uploadTimeoutMs);
     }

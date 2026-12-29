@@ -89,14 +89,17 @@ describe('urlSource', () => {
 describe('confirm tokens', () => {
   it('bind action, record and revision, and expire', () => {
     const now = 1_000_000;
-    const { token } = issueConfirmToken('discard', 'abcde-12345', 3, now);
-    expect(checkConfirmToken(token, 'discard', 'abcde-12345', 3, now)).toBe('ok');
-    expect(checkConfirmToken(token, 'discard', 'abcde-12345', 4, now)).toBe('invalid');
-    expect(checkConfirmToken(token, 'discard', 'other-12345', 3, now)).toBe('invalid');
-    expect(checkConfirmToken(token, 'publish', 'abcde-12345', 3, now)).toBe('invalid');
-    expect(checkConfirmToken(token, 'discard', 'abcde-12345', 3, now + 11 * 60 * 1000)).toBe(
+    const { token } = issueConfirmToken('discard', 'abcde-12345', 3, '', now);
+    expect(checkConfirmToken(token, 'discard', 'abcde-12345', 3, '', now)).toBe('ok');
+    expect(checkConfirmToken(token, 'discard', 'abcde-12345', 4, '', now)).toBe('invalid');
+    expect(checkConfirmToken(token, 'discard', 'other-12345', 3, '', now)).toBe('invalid');
+    expect(checkConfirmToken(token, 'publish', 'abcde-12345', 3, '', now)).toBe('invalid');
+    expect(checkConfirmToken(token, 'discard', 'abcde-12345', 3, '', now + 11 * 60 * 1000)).toBe(
       'expired',
     );
-    expect(checkConfirmToken('garbage', 'discard', 'abcde-12345', 3, now)).toBe('invalid');
+    const other = issueConfirmToken('discard', 'abcde-12345', 3, 'alice', now).token;
+    expect(checkConfirmToken(other, 'discard', 'abcde-12345', 3, 'bob', now)).toBe('invalid');
+    expect(checkConfirmToken(other, 'discard', 'abcde-12345', 3, 'alice', now)).toBe('ok');
+    expect(checkConfirmToken('garbage', 'discard', 'abcde-12345', 3, '', now)).toBe('invalid');
   });
 });

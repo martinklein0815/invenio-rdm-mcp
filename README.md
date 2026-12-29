@@ -4,7 +4,7 @@ An [MCP](https://modelcontextprotocol.io) server for an [InvenioRDM](https://inv
 
 Built on [cyanheads/zenodo-mcp-server](https://github.com/cyanheads/zenodo-mcp-server) (Apache-2.0) and its [`@cyanheads/mcp-ts-core`](https://www.npmjs.com/package/@cyanheads/mcp-ts-core) framework. See [NOTICE](NOTICE).
 
-> **Status: phase 3.** Read tools, plus optional write tools (off unless `INVENIO_ENABLE_WRITES=true`): drafts, files, **Internal-only** publishing, community submission and request actions. No tool can make anything public, share, grant access, delete a published record, administer a community, or act on a public-release request.
+> **Status: phase 4 (hosted mode built, not yet deployed).** Read tools, plus optional write tools (off unless `INVENIO_ENABLE_WRITES=true`): drafts, files, **Internal-only** publishing, community submission and request actions. No tool can make anything public, share, grant access, delete a published record, administer a community, or act on a public-release request.
 
 ## Visibility levels
 
@@ -102,6 +102,12 @@ Create a personal access token in InvenioRDM (Account settings → Applications 
 
 Leave out `INVENIO_ENABLE_WRITES` (or set it to `false`) for a read-only install. Keep the token in this config file only; never commit it or paste it into a chat.
 
+## Hosted mode (shared server, each person's own token)
+
+With `MCP_TRANSPORT_TYPE=http` and `INVENIO_TOKEN_SOURCE=request`, every request must carry the caller's own InvenioRDM token as `Authorization: Bearer <token>`; the server checks it with InvenioRDM and acts with that person's permissions only. Local-path uploads are refused, and the server will not start if it would serve a single `INVENIO_TOKEN` over unauthenticated HTTP. Deployment and client setup: [docs/deploy-droplet.md](docs/deploy-droplet.md).
+
+This uses a small patch to `@cyanheads/mcp-ts-core` (in `patches/`, applied by `bun install`) that lets the server register its own token check.
+
 ## Configuration
 
 | Variable | Default | Purpose |
@@ -111,6 +117,7 @@ Leave out `INVENIO_ENABLE_WRITES` (or set it to `false`) for a read-only install
 | `INVENIO_PUBLIC_ONLY` | `false` | Serve public records only |
 | `INVENIO_VISIBILITY_FIELD` | `pnnl_visibility` | Custom field holding the internal level |
 | `INVENIO_TIMEOUT_MS` | `30000` | Per-request timeout |
+| `INVENIO_TOKEN_SOURCE` | `config` | `request` = hosted mode: each HTTP request brings its caller's own token |
 | `INVENIO_ENABLE_WRITES` | `false` | Register the draft and file tools (ignored in public-only mode) |
 | `INVENIO_UPLOAD_DIRS` | (none) | Comma-separated folders local files may be uploaded from; empty turns local uploads off |
 | `INVENIO_MAX_UPLOAD_BYTES` | `5368709120` | Largest upload (5 GiB) |
@@ -131,8 +138,8 @@ Tests use a fake InvenioRDM (`tests/helpers/fake-invenio.ts`); they never call a
 
 1. Read-only core
 2. Drafts and files: create and edit drafts, upload files (internal only)
-3. **Publish and collaborate** (this version): publish internally, submit to communities you may submit to, act on community requests
-4. After the write tools are stable: run on the Droplet as its own container behind nginx/HTTPS (e.g. notify-inbox.info/mcp), each person signing in with their own InvenioRDM account (OAuth or their own token), never a shared service token
+3. Publish and collaborate: publish internally, submit to communities you may submit to, act on community requests
+4. **Hosted** (this version, deployment pending): run on the Droplet as its own container behind nginx/HTTPS (e.g. notify-inbox.info/mcp), each person signing in with their own InvenioRDM account (OAuth or their own token), never a shared service token
 
 ## License
 
