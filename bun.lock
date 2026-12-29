@@ -23,6 +23,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@cyanheads/mcp-ts-core@0.13.27": "patches/@cyanheads%2Fmcp-ts-core@0.13.27.patch",
+  },
   "overrides": {
     "@opentelemetry/api": "~1.10.0",
   },

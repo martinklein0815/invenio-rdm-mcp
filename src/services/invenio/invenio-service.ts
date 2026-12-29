@@ -50,6 +50,7 @@ export class InvenioService {
       baseUrl: config.baseUrl,
       timeoutMs: config.timeoutMs,
       token: config.token,
+      perRequestToken: config.tokenSource === 'request',
       ...(fetchImpl ? { fetchImpl } : {}),
     });
   }

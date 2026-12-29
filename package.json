@@ -1,6 +1,6 @@
 {
   "name": "invenio-rdm-mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "MCP server for InvenioRDM repositories: search, read, export and AI-readiness checks with enforced internal/public visibility. Built on cyanheads/zenodo-mcp-server.",
   "type": "module",
   "main": "dist/index.js",
@@ -81,5 +81,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/martinklein0815/invenio-rdm-mcp.git"
+  },
+  "patchedDependencies": {
+    "@cyanheads/mcp-ts-core@0.13.27": "patches/@cyanheads%2Fmcp-ts-core@0.13.27.patch"
   }
 }

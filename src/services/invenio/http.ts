@@ -47,6 +47,8 @@ export interface InvenioRequest {
 export interface HttpOptions {
   baseUrl: string;
   fetchImpl?: typeof fetch;
+  /** Hosted mode: take each request's token from the caller (ctx.auth.token), never `token`. */
+  perRequestToken?: boolean | undefined;
   timeoutMs: number;
   token?: string | undefined;
 }
@@ -124,16 +126,31 @@ export class InvenioHttp {
   readonly #fetch: typeof fetch;
   readonly #timeoutMs: number;
   readonly #token: string | undefined;
+  readonly #perRequestToken: boolean;
 
   constructor(options: HttpOptions) {
     this.origin = new URL(options.baseUrl).origin;
     this.#fetch = options.fetchImpl ?? fetch;
     this.#timeoutMs = options.timeoutMs;
-    this.#token = options.token;
+    this.#perRequestToken = options.perRequestToken === true;
+    this.#token = this.#perRequestToken ? undefined : options.token;
   }
 
   get authenticated(): boolean {
-    return Boolean(this.#token);
+    return this.#perRequestToken || Boolean(this.#token);
+  }
+
+  /** The token for this call: the caller's own in hosted mode, else the configured one. */
+  tokenFor(ctx: Context): string | undefined {
+    if (!this.#perRequestToken) return this.#token;
+    const token = ctx.auth?.token;
+    if (!token) {
+      throw unauthorized(
+        'This server needs your own InvenioRDM token: send it as "Authorization: Bearer <token>".',
+        { reason: 'unauthenticated' },
+      );
+    }
+    return token;
   }
 
   /** Builds the absolute URL for a service-built path. */
@@ -191,7 +208,8 @@ export class InvenioHttp {
   async #send(req: InvenioRequest, method: string, ctx: Context): Promise<Response> {
     let url = this.url(req.path, req.query);
     const headers: Record<string, string> = { Accept: req.accept ?? 'application/json' };
-    if (this.#token) headers.Authorization = `Bearer ${this.#token}`;
+    const token = this.tokenFor(ctx);
+    if (token) headers.Authorization = `Bearer ${token}`;
     if (req.range) headers.Range = req.range;
     if (req.body !== undefined) headers['Content-Type'] = 'application/json';
     if (req.rawBody !== undefined) {

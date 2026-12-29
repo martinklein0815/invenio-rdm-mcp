@@ -1,0 +1,27 @@
+# invenio-rdm-mcp as its own container next to InvenioRDM (phase 4, hosted mode).
+# Use with the instance's compose file, e.g.:
+#   docker compose -f docker-compose.full.yml -f /path/to/invenio-rdm-mcp/deploy/docker-compose.mcp.yml up -d invenio-mcp
+# Join the network the nginx `frontend` container is on (check: docker network ls), so
+# nginx can reach it as http://invenio-mcp:3010. No port is published on the host.
+services:
+  invenio-mcp:
+    image: invenio-rdm-mcp:latest
+    build:
+      context: /home/deploy/invenio-rdm-mcp
+    restart: unless-stopped
+    environment:
+      MCP_TRANSPORT_TYPE: http
+      MCP_HTTP_HOST: 0.0.0.0
+      MCP_HTTP_PORT: "3010"
+      MCP_HTTP_ENDPOINT_PATH: /mcp
+      MCP_PUBLIC_URL: https://notify-inbox.info
+      MCP_SESSION_MODE: stateless
+      MCP_HTTP_MAX_BODY_BYTES: "2097152"
+      MCP_LOG_LEVEL: info
+      # Each caller sends their own InvenioRDM token; never set INVENIO_TOKEN here.
+      INVENIO_BASE_URL: https://notify-inbox.info
+      INVENIO_TOKEN_SOURCE: request
+      INVENIO_ENABLE_WRITES: "true"
+    security_opt:
+      - no-new-privileges:true
+    # The image's own HEALTHCHECK polls /healthz.

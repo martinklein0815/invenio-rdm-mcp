@@ -37,6 +37,12 @@ const ServerConfigSchema = z.object({
     .max(120_000)
     .default(30_000)
     .describe('Per-request time budget in milliseconds.'),
+  tokenSource: z
+    .enum(['config', 'request'])
+    .default('config')
+    .describe(
+      'config: use INVENIO_TOKEN (one user, stdio on their own computer). request: hosted mode, every HTTP request must carry the caller\'s own InvenioRDM token as "Authorization: Bearer <token>"; INVENIO_TOKEN and local uploads are ignored.',
+    ),
   enableWrites: z
     .stringbool()
     .default(false)
@@ -81,6 +87,7 @@ export function getServerConfig(): ServerConfig {
     publicOnly: 'INVENIO_PUBLIC_ONLY',
     visibilityField: 'INVENIO_VISIBILITY_FIELD',
     timeoutMs: 'INVENIO_TIMEOUT_MS',
+    tokenSource: 'INVENIO_TOKEN_SOURCE',
     enableWrites: 'INVENIO_ENABLE_WRITES',
     uploadDirs: 'INVENIO_UPLOAD_DIRS',
     maxUploadBytes: 'INVENIO_MAX_UPLOAD_BYTES',
@@ -92,6 +99,11 @@ export function getServerConfig(): ServerConfig {
 /** True when the draft and file tools are registered. Public-only mode always wins. */
 export function writesEnabled(config: ServerConfig): boolean {
   return config.enableWrites && !config.publicOnly;
+}
+
+/** Hosted mode: each request carries its caller's own token. */
+export function perRequestTokens(config: ServerConfig): boolean {
+  return config.tokenSource === 'request';
 }
 
 /** Test hook: drop the parsed config so the next call re-reads the environment. */

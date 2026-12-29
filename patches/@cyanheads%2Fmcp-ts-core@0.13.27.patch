@@ -1,0 +1,19 @@
+diff --git a/dist/mcp-server/transports/auth/authFactory.js b/dist/mcp-server/transports/auth/authFactory.js
+index 7f1ac4d7248f82aa4a814e80e639c33bd8623ad2..fc43dc0d66ae854b62adf61d5888026ab2e62972 100644
+--- a/dist/mcp-server/transports/auth/authFactory.js
++++ b/dist/mcp-server/transports/auth/authFactory.js
+@@ -23,6 +23,14 @@ export function createAuthStrategy() {
+         additionalContext: { authMode: config.mcpAuthMode },
+     });
+     logger.info('Creating authentication strategy...', context);
++    // invenio-rdm-mcp patch: a server may register its own strategy (verify(token) ->
++    // AuthInfo) on globalThis before createApp(). Used to pass each caller's own
++    // upstream token through, which the jwt/oauth strategies cannot validate.
++    const customStrategy = globalThis.__mcpCustomAuthStrategy;
++    if (customStrategy && typeof customStrategy.verify === 'function') {
++        logger.info('Using the custom authentication strategy registered by the server.', context);
++        return customStrategy;
++    }
+     if (config.mcpAuthDisableScopeChecks && config.mcpAuthMode !== 'none') {
+         logger.warning('MCP_AUTH_DISABLE_SCOPE_CHECKS=true — per-tool and runtime scope enforcement is bypassed for every request. Token signature, audience, issuer, and expiry validation are still applied. Combine with server-side ACLs to avoid granting every authenticated user every tool.', context);
+     }

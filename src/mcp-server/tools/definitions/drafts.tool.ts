@@ -7,7 +7,7 @@
 
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { checkConfirmToken, issueConfirmToken } from '@/services/invenio/confirm.js';
+import { checkConfirmToken, issueConfirmToken, principalOf } from '@/services/invenio/confirm.js';
 import { buildMetadata } from '@/services/invenio/metadata-builder.js';
 import { summarize } from '@/services/invenio/normalize.js';
 import { UPSTREAM_ERRORS, VisibilitySchema, visibilityLine } from '../common.js';
@@ -305,10 +305,21 @@ export const discardDraft = tool('invenio_discard_draft', {
       effect,
     };
     if (!input.confirm_token) {
-      const { token, expiresAt } = issueConfirmToken('discard', recid, draft.revision_id);
+      const { token, expiresAt } = issueConfirmToken(
+        'discard',
+        recid,
+        draft.revision_id,
+        principalOf(ctx),
+      );
       return { status: 'preview' as const, ...base, confirm_token: token, expires_at: expiresAt };
     }
-    const check = checkConfirmToken(input.confirm_token, 'discard', recid, draft.revision_id);
+    const check = checkConfirmToken(
+      input.confirm_token,
+      'discard',
+      recid,
+      draft.revision_id,
+      principalOf(ctx),
+    );
     if (check !== 'ok') {
       throw ctx.fail(
         'confirm_invalid',
