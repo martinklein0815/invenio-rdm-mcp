@@ -1,0 +1,7 @@
+invenio-rdm-mcp
+Copyright 2026 Martin Klein
+
+This product includes software derived from zenodo-mcp-server
+(https://github.com/cyanheads/zenodo-mcp-server), Copyright cyanheads,
+licensed under the Apache License, Version 2.0. Files that were ported carry a
+"Ported from cyanheads/zenodo-mcp-server" note in their header.
