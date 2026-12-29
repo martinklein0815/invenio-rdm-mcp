@@ -1,6 +1,6 @@
 {
   "name": "invenio-rdm-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for InvenioRDM repositories: search, read, export and AI-readiness checks with enforced internal/public visibility. Built on cyanheads/zenodo-mcp-server.",
   "type": "module",
   "main": "dist/index.js",

@@ -13,6 +13,7 @@ import {
   serviceUnavailable,
   timeout,
   unauthorized,
+  validationError,
 } from '@cyanheads/mcp-ts-core/errors';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -26,7 +27,9 @@ export interface InvenioRequest {
   accept?: string;
   /** JSON request body; makes the request a POST unless `method` says otherwise. */
   body?: unknown;
-  method?: 'GET' | 'POST';
+  /** Content-Length for `rawBody`, when known. */
+  contentLength?: number | undefined;
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   /** Statuses returned to the caller as results rather than mapped to errors. */
   okStatuses?: readonly number[];
   /** Log label. */
@@ -35,6 +38,10 @@ export interface InvenioRequest {
   path: string;
   query?: readonly (readonly [string, string])[];
   range?: string;
+  /** Raw request body (file content), sent as application/octet-stream. Never retried. */
+  rawBody?: ReadableStream<Uint8Array> | Uint8Array | undefined;
+  /** Overrides the configured per-request timeout (uploads). */
+  timeoutMs?: number | undefined;
 }
 
 export interface HttpOptions {
@@ -143,7 +150,8 @@ export class InvenioHttp {
    * network failure for GETs.
    */
   async request(req: InvenioRequest, ctx: Context): Promise<Response> {
-    const method = req.method ?? (req.body === undefined ? 'GET' : 'POST');
+    const method =
+      req.method ?? (req.body === undefined && req.rawBody === undefined ? 'GET' : 'POST');
     const attempts = method === 'GET' ? 2 : 1;
     let lastError: unknown;
     for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -186,7 +194,11 @@ export class InvenioHttp {
     if (this.#token) headers.Authorization = `Bearer ${this.#token}`;
     if (req.range) headers.Range = req.range;
     if (req.body !== undefined) headers['Content-Type'] = 'application/json';
-    const signals = [AbortSignal.timeout(this.#timeoutMs)];
+    if (req.rawBody !== undefined) {
+      headers['Content-Type'] = 'application/octet-stream';
+      if (req.contentLength !== undefined) headers['Content-Length'] = String(req.contentLength);
+    }
+    const signals = [AbortSignal.timeout(req.timeoutMs ?? this.#timeoutMs)];
     if (ctx.signal) signals.push(ctx.signal);
     const signal = AbortSignal.any(signals);
 
@@ -198,12 +210,18 @@ export class InvenioHttp {
         redirect: 'manual',
         signal,
         ...(req.body !== undefined ? { body: JSON.stringify(req.body) } : {}),
-      });
+        ...(req.rawBody !== undefined ? { body: req.rawBody, duplex: 'half' } : {}),
+      } as RequestInit);
       if (!REDIRECT_STATUSES.has(res.status) || req.okStatuses?.includes(res.status)) return res;
       const location = res.headers.get('location');
       await discardBody(res);
       const next = location ? URL.parse(location, url) : null;
-      if (!next || next.origin !== this.origin || hop >= MAX_REDIRECTS) {
+      if (
+        !next ||
+        next.origin !== this.origin ||
+        hop >= MAX_REDIRECTS ||
+        req.rawBody !== undefined
+      ) {
         throw serviceUnavailable(
           `${req.operation}: InvenioRDM redirected off ${this.origin}; the redirect was not followed.`,
           { reason: 'upstream_unavailable', retryable: false },
@@ -225,6 +243,16 @@ export class InvenioHttp {
       throw unauthorized(
         `${req.operation}: InvenioRDM refused the request as unauthenticated${message ? ` (${message})` : ''}.`,
         { reason: 'unauthenticated', status },
+      );
+    }
+    if (status === 400 || status === 409 || status === 422) {
+      throw validationError(
+        `${req.operation}: InvenioRDM rejected the request (HTTP ${status})${message ? `: ${message}` : ''}.`,
+        {
+          reason: 'upstream_rejected',
+          status,
+          ...(detail ? { detail: detail.slice(0, 300) } : {}),
+        },
       );
     }
     if (status === 403) {

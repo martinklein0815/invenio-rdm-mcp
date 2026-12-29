@@ -4,7 +4,7 @@ An [MCP](https://modelcontextprotocol.io) server for an [InvenioRDM](https://inv
 
 Built on [cyanheads/zenodo-mcp-server](https://github.com/cyanheads/zenodo-mcp-server) (Apache-2.0) and its [`@cyanheads/mcp-ts-core`](https://www.npmjs.com/package/@cyanheads/mcp-ts-core) framework. See [NOTICE](NOTICE).
 
-> **Status: phase 1, read-only.** No tool in this version can create, edit, publish, share, release or delete anything.
+> **Status: phase 2.** Read tools, plus optional draft and file tools (off unless `INVENIO_ENABLE_WRITES=true`). Every draft made here is Internal. No tool can publish, share, release, change access or delete a published record.
 
 ## Visibility levels
 
@@ -39,7 +39,30 @@ The server never makes anything public and offers no way around the instance's r
 | `invenio_get_stats` | Views and downloads |
 | `invenio_list_requests`, `invenio_get_request` | Your community submission and inclusion requests, with comments |
 
-The `invenio-guide` skill (in `skills/`) explains how to use them together.
+### Draft and file tools (only with `INVENIO_ENABLE_WRITES=true`)
+
+| Tool | What it does |
+|:--|:--|
+| `invenio_create_draft` | New draft, always Internal; creators by ORCID are completed from the names vocabulary |
+| `invenio_update_draft` | Change only the fields given (incl. AI-Readiness `rai:*` custom fields); access and visibility cannot change |
+| `invenio_edit_record` | Open an edit draft of a published record |
+| `invenio_new_version` | Start a new version (Internal), optionally importing the previous files |
+| `invenio_reserve_doi` | Reserve a DOI on a draft |
+| `invenio_upload_file` | Upload a local file (inside `INVENIO_UPLOAD_DIRS`), a public https URL, or inline text |
+| `invenio_delete_draft_file` | Remove a file from a draft |
+| `invenio_discard_draft` | Discard a draft, in two steps: preview + confirm token |
+
+Rules the server enforces on top of InvenioRDM's own permission checks:
+
+- New drafts and new versions are Internal (`internal` or `internal_files_restricted`), and the server checks the level the instance returns.
+- `access`, `pids`, `files` and the visibility custom field cannot be set through `metadata` or `custom_fields`.
+- Public records, and drafts of them, are read-only: every draft tool refuses them.
+- Local uploads only from folders in `INVENIO_UPLOAD_DIRS`, never hidden files; URL uploads only over https from public hosts (each redirect re-checked, no credentials sent).
+- Publishing is not in this phase: drafts are published by the user in the web UI.
+
+### Skills and resources
+
+`invenio-guide` explains the tools and visibility levels, `deposit-dataset` walks through a deposit, and `make-ai-ready` fills the 19 AI-Readiness fields. The `invenio://instance/deposit-guide` resource lists required fields, resource types and the `rai:*` fields.
 
 ## Setup (Claude Desktop, stdio)
 
@@ -62,14 +85,16 @@ Create a personal access token in InvenioRDM (Account settings → Applications 
       "args": ["/path/to/invenio-rdm-mcp/dist/index.js"],
       "env": {
         "INVENIO_BASE_URL": "https://notify-inbox.info",
-        "INVENIO_TOKEN": "paste-your-token-here"
+        "INVENIO_TOKEN": "paste-your-token-here",
+        "INVENIO_ENABLE_WRITES": "true",
+        "INVENIO_UPLOAD_DIRS": "/Users/you/Desktop/Claude/InvenioRDM"
       }
     }
   }
 }
 ```
 
-Keep the token in this config file only; never commit it or paste it into a chat.
+Leave out `INVENIO_ENABLE_WRITES` (or set it to `false`) for a read-only install. Keep the token in this config file only; never commit it or paste it into a chat.
 
 ## Configuration
 
@@ -80,6 +105,10 @@ Keep the token in this config file only; never commit it or paste it into a chat
 | `INVENIO_PUBLIC_ONLY` | `false` | Serve public records only |
 | `INVENIO_VISIBILITY_FIELD` | `pnnl_visibility` | Custom field holding the internal level |
 | `INVENIO_TIMEOUT_MS` | `30000` | Per-request timeout |
+| `INVENIO_ENABLE_WRITES` | `false` | Register the draft and file tools (ignored in public-only mode) |
+| `INVENIO_UPLOAD_DIRS` | (none) | Comma-separated folders local files may be uploaded from; empty turns local uploads off |
+| `INVENIO_MAX_UPLOAD_BYTES` | `5368709120` | Largest upload (5 GiB) |
+| `INVENIO_UPLOAD_TIMEOUT_MS` | `3600000` | Time budget for one upload |
 
 Framework settings (transport, HTTP port, logging) are listed in `.env.example`.
 
@@ -94,10 +123,10 @@ Tests use a fake InvenioRDM (`tests/helpers/fake-invenio.ts`); they never call a
 
 ## Roadmap
 
-1. **Read-only core** (this version)
-2. Drafts and files: create and edit drafts, upload files (internal only)
+1. Read-only core
+2. **Drafts and files** (this version): create and edit drafts, upload files (internal only)
 3. Publish internally, submit to communities you are allowed to publish in
-4. Hosted HTTP server with OAuth for colleagues
+4. After the write tools are stable: run on the Droplet as its own container behind nginx/HTTPS (e.g. notify-inbox.info/mcp), each person signing in with their own InvenioRDM account (OAuth or their own token), never a shared service token
 
 ## License
 

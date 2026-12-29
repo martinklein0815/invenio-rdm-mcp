@@ -16,13 +16,21 @@ export function config(overrides: Partial<ServerConfig> = {}): ServerConfig {
     publicOnly: false,
     visibilityField: 'pnnl_visibility',
     timeoutMs: 5000,
+    enableWrites: true,
+    uploadDirs: [],
+    maxUploadBytes: 1024 * 1024,
+    uploadTimeoutMs: 60_000,
     ...overrides,
   } as ServerConfig;
 }
 
 export interface Call {
   headers: Record<string, string>;
+  /** JSON body, parsed, when the request carried one. */
+  json?: unknown;
   method: string;
+  /** Raw body length in bytes, for uploads. */
+  rawLength?: number;
   url: URL;
 }
 
@@ -49,7 +57,13 @@ export class FakeInvenio {
   readonly fetch = (async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     const method = init.method ?? 'GET';
-    this.calls.push({ method, url, headers: { ...(init.headers as Record<string, string>) } });
+    const call: Call = { method, url, headers: { ...(init.headers as Record<string, string>) } };
+    if (typeof init.body === 'string') call.json = JSON.parse(init.body);
+    else if (init.body instanceof Uint8Array) call.rawLength = init.body.byteLength;
+    else if (init.body instanceof ReadableStream) {
+      call.rawLength = (await new Response(init.body).arrayBuffer()).byteLength;
+    }
+    this.calls.push(call);
     const route = this.#routes.find(
       (r) =>
         r.method === method &&

@@ -37,6 +37,36 @@ const ServerConfigSchema = z.object({
     .max(120_000)
     .default(30_000)
     .describe('Per-request time budget in milliseconds.'),
+  enableWrites: z
+    .stringbool()
+    .default(false)
+    .describe(
+      'Register the draft and file tools. Off by default, so a read-only install is safe to share. Ignored in public-only mode.',
+    ),
+  uploadDirs: z
+    .string()
+    .optional()
+    .transform((v) =>
+      (v ?? '')
+        .split(/[,\n]/)
+        .map((d) => d.trim())
+        .filter(Boolean),
+    )
+    .describe(
+      'Comma-separated folders invenio_upload_file may read local files from (stdio installs). Empty: local uploads are off.',
+    ),
+  maxUploadBytes: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(5 * 1024 ** 3)
+    .describe('Largest file invenio_upload_file sends, in bytes (default 5 GiB).'),
+  uploadTimeoutMs: z.coerce
+    .number()
+    .int()
+    .min(10_000)
+    .default(3_600_000)
+    .describe('Time budget for one file upload, in milliseconds (default 1 hour).'),
 });
 
 export type ServerConfig = z.infer<typeof ServerConfigSchema>;
@@ -51,8 +81,17 @@ export function getServerConfig(): ServerConfig {
     publicOnly: 'INVENIO_PUBLIC_ONLY',
     visibilityField: 'INVENIO_VISIBILITY_FIELD',
     timeoutMs: 'INVENIO_TIMEOUT_MS',
+    enableWrites: 'INVENIO_ENABLE_WRITES',
+    uploadDirs: 'INVENIO_UPLOAD_DIRS',
+    maxUploadBytes: 'INVENIO_MAX_UPLOAD_BYTES',
+    uploadTimeoutMs: 'INVENIO_UPLOAD_TIMEOUT_MS',
   });
   return _config;
+}
+
+/** True when the draft and file tools are registered. Public-only mode always wins. */
+export function writesEnabled(config: ServerConfig): boolean {
+  return config.enableWrites && !config.publicOnly;
 }
 
 /** Test hook: drop the parsed config so the next call re-reads the environment. */
