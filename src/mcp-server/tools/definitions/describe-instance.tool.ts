@@ -6,6 +6,7 @@
  */
 
 import { tool, z } from '@cyanheads/mcp-ts-core';
+import { writesEnabled } from '@/config/server-config.js';
 import { getInvenioService } from '@/services/invenio/invenio-service.js';
 import { VISIBILITY_LEVELS } from '@/services/invenio/visibility.js';
 import { UPSTREAM_ERRORS } from '../common.js';
@@ -24,7 +25,11 @@ export const describeInstance = tool('invenio_describe_instance', {
   }),
   output: z.object({
     base_url: z.string().describe('Instance origin every request goes to.'),
-    token_set: z.boolean().describe('True when INVENIO_TOKEN is configured.'),
+    token_set: z
+      .boolean()
+      .describe(
+        'True when a token is in use: INVENIO_TOKEN, or the caller’s own token in hosted mode.',
+      ),
     token_accepted: z
       .boolean()
       .describe('True when InvenioRDM accepted the token for /api/user/records.'),
@@ -32,7 +37,9 @@ export const describeInstance = tool('invenio_describe_instance', {
     visibility_field: z.string().describe('Custom field read for the internal visibility level.'),
     writes_available: z
       .boolean()
-      .describe('Always false in this version: the server has no write tools yet.'),
+      .describe(
+        'True when the draft, file and publish tools are registered (INVENIO_ENABLE_WRITES and not public-only).',
+      ),
     records_by_visibility: z
       .record(z.string(), z.number())
       .describe('Records (latest versions) visible to the signed-in user, per visibility level.'),
@@ -88,7 +95,7 @@ export const describeInstance = tool('invenio_describe_instance', {
       token_accepted: tokenAccepted,
       public_only: service.config.publicOnly,
       visibility_field: service.field,
-      writes_available: false,
+      writes_available: writesEnabled(service.config),
       records_by_visibility: counts,
       export_formats: formats,
       ...(probe ? { probe_record: probe } : {}),
