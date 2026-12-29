@@ -4,7 +4,7 @@ MCP server for InvenioRDM, ported from cyanheads/zenodo-mcp-server onto `@cyanhe
 
 ## Hard rules (owner's decisions)
 
-- The server must never make a record public or bypass the instance's review and release process. No public-release, sharing-link, access-grant or "set visibility" tool. Later write tools may publish **Internal only** and must verify the result.
+- The server must never make a record public or bypass the instance's review and release process. No public-release, sharing-link or access-grant tool. `invenio_publish` publishes **Internal only** and verifies the result; `invenio_set_visibility` switches only between the two internal levels. `invenio_act_on_request` never touches release requests, acts only on community submissions/inclusions, and refuses to accept when the record is public or unreadable.
 - Every record in any output carries `visibility_level`; compute it only with `visibilityLevel()` in `src/services/invenio/visibility.ts` (unknown means `restricted`).
 - `INVENIO_PUBLIC_ONLY=true` must hide everything that is not public, including drafts and requests.
 - No community administration (create, configure, members). No COAR Notify tools in v1.

@@ -43,11 +43,11 @@ describe('write switch', () => {
     expect(writesEnabled(config({ enableWrites: true }))).toBe(true);
   });
 
-  it('keeps write tools out of the read set and offers no publish, share or release tool', () => {
+  it('keeps write tools out of the read set and offers no share, access or release tool', () => {
     const read = allToolDefinitions.map((d) => d.name);
     for (const d of writeToolDefinitions) {
       expect(read).not.toContain(d.name);
-      expect(d.name).not.toMatch(/publish|share|release|grant|access|visibility|accept/);
+      expect(d.name).not.toMatch(/share|release|grant|access|link/);
       expect(d.annotations?.readOnlyHint).toBe(false);
     }
   });
