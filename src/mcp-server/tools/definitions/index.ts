@@ -5,6 +5,15 @@
 
 import { checkAiReadiness } from './check-ai-readiness.tool.js';
 import { describeInstance } from './describe-instance.tool.js';
+import { deleteDraftFile, uploadFile } from './draft-files.tool.js';
+import {
+  createDraft,
+  discardDraft,
+  editRecord,
+  newVersion,
+  reserveDoi,
+  updateDraft,
+} from './drafts.tool.js';
 import { exportRecord } from './export-record.tool.js';
 import { getRecord } from './get-record.tool.js';
 import { getStats } from './get-stats.tool.js';
@@ -28,4 +37,16 @@ export const allToolDefinitions = [
   getStats,
   listRequests,
   getRequest,
+];
+
+/** Draft and file tools, registered only when writes are enabled (never in public-only mode). */
+export const writeToolDefinitions = [
+  createDraft,
+  updateDraft,
+  editRecord,
+  newVersion,
+  reserveDoi,
+  uploadFile,
+  deleteDraftFile,
+  discardDraft,
 ];

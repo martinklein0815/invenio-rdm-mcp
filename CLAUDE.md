@@ -10,6 +10,8 @@ MCP server for InvenioRDM, ported from cyanheads/zenodo-mcp-server onto `@cyanhe
 - No community administration (create, configure, members). No COAR Notify tools in v1.
 - No caching of upstream responses (results depend on the user's permissions).
 - The token is sent only to `INVENIO_BASE_URL`'s origin; redirects to other origins are refused.
+- Write tools (`writeToolDefinitions`) register only when `INVENIO_ENABLE_WRITES=true` and never in public-only mode. All writes go through `DraftWriter` (`src/services/invenio/drafts.ts`): drafts are created Internal and checked, protected keys are refused, public records and their drafts are refused. Destructive steps use the confirm token (`confirm.ts`).
+- Uploads: local files only inside `INVENIO_UPLOAD_DIRS` and never hidden; URLs only https to public hosts (`upload-source.ts`).
 
 ## Layout
 

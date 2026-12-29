@@ -69,7 +69,7 @@ export const UPSTREAM_ERRORS = [
   {
     reason: 'permission_denied',
     code: JsonRpcErrorCode.Forbidden,
-    when: 'The signed-in user is not allowed to read this',
+    when: 'The signed-in user is not allowed to do this',
     thrownBy: 'service',
     recovery:
       'Tell the user they lack permission; access is granted by the owner or a community manager in the web UI, never by this server.',
@@ -96,6 +96,14 @@ export const UPSTREAM_ERRORS = [
     when: 'InvenioRDM sent no complete response within INVENIO_TIMEOUT_MS',
     thrownBy: 'service',
     recovery: 'Call the same tool again with a smaller page size, or raise INVENIO_TIMEOUT_MS.',
+  },
+  {
+    reason: 'upstream_rejected',
+    code: JsonRpcErrorCode.ValidationError,
+    when: 'InvenioRDM rejected the request as invalid (HTTP 400, 409 or 422)',
+    thrownBy: 'service',
+    recovery:
+      'Read the message and detail in the error data, correct the input (an id, filter, field value or file key), and call again.',
   },
 ] as const;
 
