@@ -1,0 +1,23 @@
+# invenio-rdm-mcp: notes for agents
+
+MCP server for InvenioRDM, ported from cyanheads/zenodo-mcp-server onto `@cyanheads/mcp-ts-core`.
+
+## Hard rules (owner's decisions)
+
+- The server must never make a record public or bypass the instance's review and release process. No public-release, sharing-link, access-grant or "set visibility" tool. Later write tools may publish **Internal only** and must verify the result.
+- Every record in any output carries `visibility_level`; compute it only with `visibilityLevel()` in `src/services/invenio/visibility.ts` (unknown means `restricted`).
+- `INVENIO_PUBLIC_ONLY=true` must hide everything that is not public, including drafts and requests.
+- No community administration (create, configure, members). No COAR Notify tools in v1.
+- No caching of upstream responses (results depend on the user's permissions).
+- The token is sent only to `INVENIO_BASE_URL`'s origin; redirects to other origins are refused.
+
+## Layout
+
+- `src/services/invenio/`: HTTP client (`http.ts`), service, visibility, normalization, identifiers.
+- `src/mcp-server/tools/definitions/`: one file per tool; `index.ts` lists them.
+- `skills/invenio-guide/`: the usage skill served to clients.
+- `tests/`: unit tests with a fake instance (`tests/helpers/fake-invenio.ts`).
+
+## Checks
+
+`bunx tsc --noEmit`, `bunx biome check .`, `bun run lint:mcp`, `bun --bun x vitest run --project unit`. Every `format()` must render every output field (format-parity lint). Declared error reasons need a matching `ctx.fail` or `thrownBy: 'service'`.

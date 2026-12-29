@@ -1,0 +1,31 @@
+/**
+ * @fileoverview Barrel of every tool definition the server registers.
+ * @module mcp-server/tools/definitions
+ */
+
+import { checkAiReadiness } from './check-ai-readiness.tool.js';
+import { describeInstance } from './describe-instance.tool.js';
+import { exportRecord } from './export-record.tool.js';
+import { getRecord } from './get-record.tool.js';
+import { getStats } from './get-stats.tool.js';
+import { listFiles } from './list-files.tool.js';
+import { listVersions } from './list-versions.tool.js';
+import { lookupVocabulary } from './lookup-vocabulary.tool.js';
+import { readFile } from './read-file.tool.js';
+import { getRequest, listRequests } from './requests.tool.js';
+import { searchRecords } from './search-records.tool.js';
+
+export const allToolDefinitions = [
+  describeInstance,
+  searchRecords,
+  getRecord,
+  listVersions,
+  listFiles,
+  readFile,
+  lookupVocabulary,
+  exportRecord,
+  checkAiReadiness,
+  getStats,
+  listRequests,
+  getRequest,
+];
